@@ -1,0 +1,113 @@
+@model ClienteDetalhe
+@inject CentralChamados.Web.Dados.Demonstracao Demonstracao
+@{ ViewData["Title"] = Model.Nome; }
+
+<p class="voltar"><a asp-action="Index"><partial name="_Icone" model='"voltar"' /> Voltar para os clientes</a></p>
+
+<div class="cabecalho">
+    <h1>@Model.Nome</h1>
+    @if (Model.Ativo)
+    {
+        <a class="btn btn-primary" asp-controller="Chamados" asp-action="Novo" asp-route-clienteId="@Model.Id">Abrir chamado</a>
+    }
+    else
+    {
+        <span class="status status-cancelado">Inativo</span>
+    }
+</div>
+
+<partial name="_Link" />
+
+<div class="duas-colunas">
+    <div>
+        <section class="painel">
+            <h2>Dados</h2>
+            <dl class="dados">
+                <dt>E-mail</dt><dd>@(Model.Email ?? "Não informado")</dd>
+                <dt>Telefone</dt><dd>@(Model.Telefone ?? "Não informado")</dd>
+                <dt>Endereço</dt><dd>@(Model.Endereco ?? "Não informado")</dd>
+                <dt>Cliente desde</dt><dd>@Model.CriadoEm.NoHorarioLocal()</dd>
+                <dt>Chamados</dt><dd><a asp-controller="Chamados" asp-action="Index" asp-route-ClienteId="@Model.Id">@Model.TotalDeChamados</a></dd>
+            </dl>
+            @if (Model.Observacoes is not null)
+            {
+                <p class="texto-livre">@Model.Observacoes</p>
+            }
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Editar" asp-route-id="@Model.Id">Editar cadastro</a>
+        </section>
+
+        <section class="painel">
+            <h2>Quem pode entrar</h2>
+            @if (Model.Contas.Count == 0)
+            {
+                <p class="item-info">Nenhuma pessoa deste cliente tem acesso ainda.</p>
+            }
+            <ul class="pessoas">
+                @foreach (var conta in Model.Contas)
+                {
+                    <li>
+                        <span class="avatar" aria-hidden="true">@conta.Nome.Iniciais()</span>
+                        <span><b>@conta.Nome</b> <span class="item-info">@conta.Email@(conta.JaCriouSenha || Demonstracao.Ativa ? "" : " · ainda não criou a senha")</span></span>
+                        @if (Model.Ativo && !Demonstracao.Ativa)
+                        {
+                            <form asp-action="ReenviarLink" asp-route-id="@Model.Id" method="post">
+                                <button class="btn btn-outline-secondary btn-sm" name="usuarioId" value="@conta.Id">Novo link de senha</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (Demonstracao.Ativa)
+            {
+                <p class="item-info">Na demonstração, os convites ficam desligados.</p>
+            }
+            else if (Model.Ativo)
+            {
+                <h2 class="mt-3">Convidar pessoa</h2>
+                <form asp-action="Convidar" asp-route-id="@Model.Id" method="post">
+                    <div class="campo">
+                        <label for="Nome">Nome</label>
+                        <input id="Nome" name="Nome" class="form-control" maxlength="100" required />
+                    </div>
+                    <div class="campo">
+                        <label for="Email">E-mail</label>
+                        <input id="Email" name="Email" type="email" class="form-control" maxlength="256" required />
+                    </div>
+                    <button class="btn btn-primary">Criar acesso</button>
+                </form>
+            }
+        </section>
+    </div>
+
+    <aside class="painel">
+        <h2>Situação</h2>
+        @if (Model.Ativo)
+        {
+            <p class="item-info">Desativar bloqueia o acesso deste cliente e guarda o histórico. Dá para voltar atrás.</p>
+            <form asp-action="Desativar" asp-route-id="@Model.Id" method="post">
+                <button class="btn btn-outline-secondary w-100">Desativar</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="Ativar" asp-route-id="@Model.Id" method="post">
+                <button class="btn btn-primary w-100">Ativar</button>
+            </form>
+        }
+        <hr />
+        @if (Model.TotalDeChamados == 0)
+        {
+            <p class="item-info">Sem chamados, o cadastro e as contas podem ser excluídos. Não tem volta.</p>
+            <form asp-action="Excluir" asp-route-id="@Model.Id" method="post" data-confirmar="Excluir este cliente? Não tem volta.">
+                <button class="btn btn-outline-danger w-100">Excluir cliente</button>
+            </form>
+        }
+        else
+        {
+            <p class="item-info">Apaga nome, contatos e contas. Os chamados ficam sem identificação, mas confira se o texto deles cita alguém. Não tem volta.</p>
+            <form asp-action="Anonimizar" asp-route-id="@Model.Id" method="post" data-confirmar="Apagar os dados pessoais deste cliente? Não tem volta.">
+                <button class="btn btn-outline-danger w-100">Apagar dados pessoais</button>
+            </form>
+        }
+    </aside>
+</div>

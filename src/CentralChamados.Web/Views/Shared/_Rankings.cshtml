@@ -1,0 +1,6 @@
+@model Rankings
+<div class="duas-tabelas">
+    <partial name="_Ranking" model='("Clientes com mais chamados", Model.Clientes)' />
+    <partial name="_Ranking" model='("Técnicos que mais resolveram", Model.Tecnicos)' />
+    <partial name="_Ranking" model='("Problemas mais comuns", Model.Problemas)' />
+</div>

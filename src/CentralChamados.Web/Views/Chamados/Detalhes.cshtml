@@ -1,0 +1,240 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model ChamadoDetalhe
+@inject CentralChamados.Web.Dados.Demonstracao Demonstracao
+@{
+    ViewData["Title"] = $"Chamado {Model.Id}";
+    var atual = User.ParaUsuarioAtual();
+    var encerrado = Model.Status is StatusChamado.Concluido or StatusChamado.Cancelado;
+    var naFila = Model.Status is StatusChamado.Aberto or StatusChamado.Reaberto;
+    var emAtendimento = !encerrado && !naFila;
+    var responsavel = atual.EhTecnico && Model.TecnicoId == atual.Id;
+}
+
+<p class="voltar nao-imprimir"><a asp-action="Index"><partial name="_Icone" model='"voltar"' /> Voltar para a lista</a></p>
+
+<div class="cabecalho">
+    <div>
+        <span class="item-info">Chamado nº @Model.Id · @Model.Cliente</span>
+        <h1>@Model.Titulo</h1>
+    </div>
+    <partial name="_Status" model="Model.Status" />
+</div>
+
+@if (Model.Status != StatusChamado.Cancelado)
+{
+    var etapa = Model.Status == StatusChamado.Concluido ? 3 : emAtendimento ? 2 : 1;
+    var etapas = new[]
+    {
+        Model.Status == StatusChamado.Reaberto ? "Reaberto" : "Aberto",
+        Model.Status == StatusChamado.AguardandoCliente ? "Aguardando cliente" : "Em andamento",
+        "Concluído"
+    };
+    <ol class="etapas" aria-label="Andamento do chamado">
+        @for (var i = 1; i <= etapas.Length; i++)
+        {
+            <li class="@(i <= etapa ? "feita" : "")" aria-current="@(i == etapa ? "step" : null)">@etapas[i - 1]</li>
+        }
+    </ol>
+}
+
+@if (!atual.EhTecnico && Model.Status == StatusChamado.AguardandoCliente)
+{
+    <div class="alert alert-warning">O técnico fez uma pergunta. Responda na conversa para o atendimento continuar.</div>
+}
+
+<div class="duas-colunas">
+    <div>
+        <section class="painel">
+            <h2>Descrição</h2>
+            <p class="texto-livre">@Model.Descricao</p>
+            @if (Model.Status == StatusChamado.Aberto || (atual.EhTecnico && !encerrado))
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="Editar" asp-route-id="@Model.Id">Editar chamado</a>
+            }
+        </section>
+
+        @if (Model.Status == StatusChamado.Concluido)
+        {
+            <section class="painel">
+                <h2>Solução aplicada</h2>
+                <p class="texto-livre">@Model.Solucao</p>
+                <a class="btn btn-outline-secondary btn-sm" asp-action="OrdemDeServico" asp-route-id="@Model.Id">Ver ordem de serviço</a>
+            </section>
+        }
+
+        <section class="painel" id="arquivos">
+            <h2>Arquivos <span class="quantidade">@Model.Anexos.Count</span></h2>
+            @if (Model.Anexos.Count > 0)
+            {
+                <ul class="arquivos">
+                    @foreach (var anexo in Model.Anexos)
+                    {
+                        var endereco = Url.Action("BaixarAnexo", new { id = Model.Id, anexoId = anexo.Id });
+                        <li>
+                            <a href="@endereco">
+                                @if (anexo.EhImagem)
+                                {
+                                    <img src="@endereco" alt="" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span class="miniatura"><partial name="_Icone" model='"arquivo"' /> PDF</span>
+                                }
+                                <span class="arquivo-nome">@anexo.Nome</span>
+                            </a>
+                            <span class="item-info">@anexo.Tamanho.EmTamanhoDeArquivo() · @anexo.Autor</span>
+                        </li>
+                    }
+                </ul>
+            }
+            else if (encerrado)
+            {
+                <p class="item-info">Nenhum arquivo.</p>
+            }
+            @if (!encerrado && Model.Anexos.Count < Anexo.MaximoPorChamado)
+            {
+                <form class="enviar-arquivo" asp-action="Anexar" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                    <label class="visually-hidden" for="arquivo">Escolher arquivo</label>
+                    <input class="form-control" type="file" id="arquivo" name="arquivo" accept=".jpg,.jpeg,.png,.pdf" data-limite="@Anexo.TamanhoMaximo" required />
+                    <button class="btn btn-outline-secondary">Anexar</button>
+                </form>
+                <p class="item-info mb-0">JPG, PNG ou PDF, até 5 MB.@(Demonstracao.Ativa ? " Na demonstração, o arquivo enviado é trocado por uma imagem de exemplo." : "")</p>
+            }
+        </section>
+
+        <section class="painel">
+            <h2>Conversa <span class="quantidade">@Model.Comentarios.Count</span></h2>
+            @if (Model.Comentarios.Count == 0)
+            {
+                <p class="item-info">Nenhum comentário ainda.</p>
+            }
+            @foreach (var comentario in Model.Comentarios)
+            {
+                <article class="comentario @(comentario.DaEquipe ? "comentario-equipe" : "")">
+                    <span class="avatar" aria-hidden="true">@comentario.Autor.Iniciais()</span>
+                    <header><b>@comentario.Autor</b> <span class="item-info">@(comentario.DaEquipe ? "Equipe técnica" : "Cliente") · @comentario.CriadoEm.NoHorarioLocal()</span></header>
+                    <p class="texto-livre">@comentario.Texto</p>
+                </article>
+            }
+            @if (!encerrado)
+            {
+                <form asp-action="Comentar" asp-route-id="@Model.Id" method="post">
+                    <div class="campo">
+                        <label for="Texto">Novo comentário</label>
+                        <textarea id="Texto" name="Texto" class="form-control" rows="3" maxlength="2000" required></textarea>
+                    </div>
+                    <button class="btn btn-primary">Enviar comentário</button>
+                    @if (responsavel && Model.Status == StatusChamado.EmAndamento)
+                    {
+                        <button class="btn btn-outline-secondary" asp-action="Aguardar" asp-route-id="@Model.Id" data-nome="Pergunta">Enviar e aguardar o cliente</button>
+                    }
+                </form>
+            }
+        </section>
+    </div>
+
+    <aside>
+        <section class="painel">
+            <h2>Atendimento</h2>
+            <dl class="dados">
+                <dt>Prioridade</dt><dd><partial name="_Prioridade" model="Model.Prioridade" /></dd>
+                <dt>Tipo</dt><dd>@Model.Tipo.Nome()</dd>
+                <dt>Cliente</dt><dd>@Model.Cliente</dd>
+                <dt>Aberto por</dt><dd>@Model.AbertoPor</dd>
+                <dt>Técnico</dt><dd>@(Model.Tecnico ?? "Sem técnico")</dd>
+                <dt>Aberto em</dt><dd>@Model.AbertoEm.NoHorarioLocal()</dd>
+                @if (Model.EncerradoEm is { } encerradoEm)
+                {
+                    <dt>Encerrado em</dt><dd>@encerradoEm.NoHorarioLocal()</dd>
+                }
+                @if (Model.MinutosTrabalhados is { } minutos)
+                {
+                    <dt>Tempo trabalhado</dt><dd>@minutos min</dd>
+                }
+            </dl>
+
+            @if (atual.EhTecnico && naFila)
+            {
+                <form asp-action="Assumir" asp-route-id="@Model.Id" method="post">
+                    <button class="btn btn-primary w-100">Assumir chamado</button>
+                </form>
+            }
+            @if (responsavel && Model.Status == StatusChamado.AguardandoCliente)
+            {
+                <form asp-action="Retomar" asp-route-id="@Model.Id" method="post">
+                    <button class="btn btn-primary w-100">Retomar sem esperar</button>
+                </form>
+            }
+            @if (Model.Status == StatusChamado.Aberto)
+            {
+                <form asp-action="Cancelar" asp-route-id="@Model.Id" method="post" class="mt-2">
+                    <button class="btn btn-outline-danger w-100">Cancelar chamado</button>
+                </form>
+            }
+            @if (atual.EhTecnico && emAtendimento && ViewData["Tecnicos"] is SelectList tecnicos)
+            {
+                <form class="transferir" asp-action="Transferir" asp-route-id="@Model.Id" method="post">
+                    <label for="TecnicoId">Transferir para</label>
+                    <div>
+                        <select id="TecnicoId" name="TecnicoId" class="form-select form-select-sm" required>
+                            <option value="">Escolha</option>
+                            @foreach (var opcao in tecnicos.Where(t => t.Value != Model.TecnicoId))
+                            {
+                                <option value="@opcao.Value">@opcao.Text</option>
+                            }
+                        </select>
+                        <button class="btn btn-outline-secondary btn-sm">Transferir</button>
+                    </div>
+                </form>
+            }
+        </section>
+
+        @if (responsavel && emAtendimento)
+        {
+            <section class="painel">
+                <h2>Concluir</h2>
+                <form asp-action="Concluir" asp-route-id="@Model.Id" method="post">
+                    <div class="campo">
+                        <label for="Solucao">Solução aplicada</label>
+                        <textarea id="Solucao" name="Solucao" class="form-control" rows="4" maxlength="4000" required></textarea>
+                    </div>
+                    <div class="campo">
+                        <label for="Minutos">Tempo trabalhado (minutos)</label>
+                        <input id="Minutos" name="Minutos" type="number" min="1" max="10000" class="form-control" required />
+                    </div>
+                    <button class="btn btn-primary w-100">Concluir chamado</button>
+                </form>
+            </section>
+        }
+        @if (encerrado)
+        {
+            <section class="painel">
+                <h2>O problema continua?</h2>
+                <form asp-action="Reabrir" asp-route-id="@Model.Id" method="post">
+                    <div class="campo">
+                        <label for="Motivo">Conte o que aconteceu</label>
+                        <textarea id="Motivo" name="Motivo" class="form-control" rows="3" maxlength="1000" required></textarea>
+                    </div>
+                    <button class="btn btn-outline-secondary w-100">Reabrir chamado</button>
+                </form>
+            </section>
+        }
+
+        <section class="painel">
+            <h2>Histórico</h2>
+            <ol class="historico">
+                @foreach (var evento in Model.Historico)
+                {
+                    <li>
+                        <span><b>@evento.Autor</b> @evento.Acao</span>
+                        @if (evento.Detalhe is not null)
+                        {
+                            <span class="historico-detalhe texto-livre">@evento.Detalhe</span>
+                        }
+                        <time class="item-info">@evento.CriadoEm.NoHorarioLocal()</time>
+                    </li>
+                }
+            </ol>
+        </section>
+    </aside>
+</div>

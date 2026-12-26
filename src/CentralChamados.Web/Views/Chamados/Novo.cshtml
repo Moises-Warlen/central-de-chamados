@@ -1,0 +1,30 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model NovoChamadoForm
+@inject CentralChamados.Web.Dados.Demonstracao Demonstracao
+@{ ViewData["Title"] = "Abrir chamado"; }
+
+<section class="painel painel-medio">
+    <h1>Abrir chamado</h1>
+    <form asp-action="Novo" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        @if (ViewData["Clientes"] is SelectList clientes)
+        {
+            <div class="campo">
+                <label asp-for="ClienteId"></label>
+                <select asp-for="ClienteId" asp-items="clientes" class="form-select" required>
+                    <option value="">Escolha o cliente</option>
+                </select>
+            </div>
+        }
+        <partial name="_Campos" model="Model" />
+        <div class="campo">
+            <label for="arquivo">Arquivo (opcional)</label>
+            <input class="form-control" type="file" id="arquivo" name="arquivo" accept=".jpg,.jpeg,.png,.pdf" data-limite="@Anexo.TamanhoMaximo" />
+            <span class="item-info">JPG, PNG ou PDF, até 5 MB.@(Demonstracao.Ativa ? " Na demonstração, ele é trocado por uma imagem de exemplo." : "")</span>
+        </div>
+        <button class="btn btn-primary">Abrir chamado</button>
+        <a class="btn btn-link" asp-action="Index">Voltar</a>
+    </form>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

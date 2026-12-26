@@ -1,0 +1,18 @@
+@model TrocarSenhaForm
+@{ ViewData["Title"] = "Trocar senha"; }
+
+<section class="painel painel-estreito">
+    <h1>Trocar senha</h1>
+    <form asp-action="TrocarSenha" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <div class="campo">
+            <label asp-for="SenhaAtual"></label>
+            <input asp-for="SenhaAtual" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="SenhaAtual" class="text-danger"></span>
+        </div>
+        <partial name="_NovaSenha" model="Model" />
+        <button class="btn btn-primary w-100">Salvar senha</button>
+    </form>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

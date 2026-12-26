@@ -1,0 +1,22 @@
+@model (string Titulo, IReadOnlyList<LinhaDoRelatorio> Linhas)
+@{ var maior = Math.Max(1, Model.Linhas.Select(l => l.MinutosTrabalhados).DefaultIfEmpty().Max()); }
+
+<section class="painel">
+    <h2>@Model.Titulo</h2>
+    @if (Model.Linhas.Count == 0)
+    {
+        <p class="item-info">Nenhum chamado concluído neste período.</p>
+    }
+    else
+    {
+        <table class="table mb-0">
+            <thead><tr><th>Nome</th><th class="text-end">Concluídos</th><th class="text-end">Tempo</th></tr></thead>
+            <tbody>
+                @foreach (var linha in Model.Linhas)
+                {
+                    <tr><td>@linha.Nome<span class="barra" style="width: @(linha.MinutosTrabalhados * 100 / maior)%"></span></td><td class="text-end">@linha.Concluidos</td><td class="text-end">@linha.MinutosTrabalhados.EmHoras()</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

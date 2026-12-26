@@ -1,0 +1,71 @@
+@model EntrarForm
+@inject CentralChamados.Web.Dados.Demonstracao Demonstracao
+@{
+    ViewData["Title"] = "Entrar";
+    ViewData["TelaDeAcesso"] = true;
+}
+
+<div class="acesso">
+    <section class="acesso-apresentacao">
+        <svg class="acesso-fundo" viewBox="0 0 600 800" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+            <path d="M240 0v90l70 70h290M430 0v60l60 60h110M600 420H560l-30 30v60M600 700H440l-60-60H180l-60 60H0" />
+            <circle cx="310" cy="160" r="6" /><circle cx="490" cy="120" r="6" /><circle cx="530" cy="510" r="6" /><circle cx="380" cy="640" r="6" />
+        </svg>
+        <span class="marca"><partial name="_Icone" model='"marca"' /> Central de Chamados</span>
+        <div class="acesso-texto">
+            <h1>Todo pedido de suporte em um só lugar.</h1>
+            <p>Abra um chamado, acompanhe cada passo e receba a ordem de serviço no final.</p>
+        </div>
+        <div class="acesso-exemplo" aria-hidden="true">
+            <div><b>Internet lenta na sala de espera</b><partial name="_Status" model="StatusChamado.EmAndamento" /></div>
+            <ol class="historico">
+                <li><span><b>Técnico</b> assumiu o chamado</span><span class="item-info">há 10 min</span></li>
+                <li><span><b>Cliente</b> anexou um arquivo</span><span class="item-info">há 25 min</span></li>
+                <li><span><b>Cliente</b> abriu o chamado</span><span class="item-info">há 30 min</span></li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="acesso-formulario">
+        <div class="acesso-coluna">
+        <h2>Entrar</h2>
+        <p class="item-info">Use o e-mail e a senha da sua conta.</p>
+        <form asp-action="Entrar" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <div class="campo">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="Senha"></label>
+                <input asp-for="Senha" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Senha" class="text-danger"></span>
+            </div>
+            <button class="btn btn-primary w-100">Entrar</button>
+        </form>
+
+        @if (Demonstracao.Ativa)
+        {
+            <div class="acesso-demo">
+                <h3>Ou entre com um clique para conhecer</h3>
+                <form asp-action="EntrarNaDemonstracao" method="post">
+                    <button class="opcao-de-acesso" name="tecnico" value="true"><b>Entrar como técnico</b><span>Painel, chamados, clientes e relatórios</span></button>
+                    <button class="opcao-de-acesso" name="tecnico" value="false"><b>Entrar como cliente</b><span>Abre e acompanha os próprios chamados</span></button>
+                </form>
+                <dl class="dados">
+                    <dt>Técnico</dt><dd>@CentralChamados.Web.Dados.Demonstracao.Emails.Tecnico</dd>
+                    <dt>Cliente</dt><dd>@CentralChamados.Web.Dados.Demonstracao.Emails.Cliente</dd>
+                    <dt>Senha</dt><dd>@CentralChamados.Web.Dados.Demonstracao.Senha</dd>
+                </dl>
+            </div>
+        }
+        else
+        {
+            <p class="painel-rodape"><a asp-action="EsqueciSenha">Esqueci a senha</a></p>
+        }
+        </div>
+    </section>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

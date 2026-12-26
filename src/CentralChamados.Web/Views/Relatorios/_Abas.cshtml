@@ -1,0 +1,5 @@
+@model string
+<nav class="abas nao-imprimir" aria-label="Relatórios">
+    <a asp-action="Index" aria-current="@(Model == "geral" ? "page" : null)">Visão geral</a>
+    <a asp-action="Mensal" aria-current="@(Model == "mensal" ? "page" : null)">Relatório mensal</a>
+</nav>

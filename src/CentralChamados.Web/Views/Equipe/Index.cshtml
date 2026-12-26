@@ -1,0 +1,59 @@
+@model List<Usuario>
+@inject CentralChamados.Web.Dados.Demonstracao Demonstracao
+@{
+    ViewData["Title"] = "Equipe";
+    var atual = User.ParaUsuarioAtual();
+}
+
+<div class="cabecalho"><h1>Equipe técnica</h1></div>
+
+<partial name="_Link" />
+
+<div class="duas-colunas">
+    <section class="painel">
+        <h2>Técnicos</h2>
+        <ul class="pessoas">
+            @foreach (var tecnico in Model)
+            {
+                <li>
+                    <span class="avatar" aria-hidden="true">@tecnico.NomeCompleto.Iniciais()</span>
+                    <span><b>@tecnico.NomeCompleto</b> <span class="item-info">@tecnico.Email@(tecnico.PasswordHash is null && !Demonstracao.Ativa ? " · ainda não criou a senha" : "")</span></span>
+                    @if (tecnico.Id != atual.Id && !Demonstracao.Ativa)
+                    {
+                        <span class="acoes">
+                            <form asp-action="ReenviarLink" method="post">
+                                <button class="btn btn-outline-secondary btn-sm" name="usuarioId" value="@tecnico.Id">Novo link de senha</button>
+                            </form>
+                            <form asp-action="Remover" method="post" data-confirmar="Tirar o acesso desta pessoa?">
+                                <button class="btn btn-outline-danger btn-sm" name="usuarioId" value="@tecnico.Id">Remover</button>
+                            </form>
+                        </span>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="painel">
+        <h2>Adicionar técnico</h2>
+        @if (Demonstracao.Ativa)
+        {
+            <p class="item-info">Na demonstração, a equipe não pode ser alterada.</p>
+        }
+        else
+        {
+            <p class="item-info">O técnico vê todos os clientes e chamados. A pessoa recebe um link para criar a senha.</p>
+            <form asp-action="Convidar" method="post">
+                <div class="campo">
+                    <label for="Nome">Nome</label>
+                    <input id="Nome" name="Nome" class="form-control" maxlength="100" required />
+                </div>
+                <div class="campo">
+                    <label for="Email">E-mail</label>
+                    <input id="Email" name="Email" type="email" class="form-control" maxlength="256" required />
+                </div>
+                <button class="btn btn-primary">Adicionar à equipe</button>
+            </form>
+        }
+    </section>
+</div>

@@ -1,0 +1,33 @@
+@inject IConfiguration Configuracao
+@{
+    ViewData["Title"] = "Privacidade";
+    var responsavel = Configuracao["Privacidade:Responsavel"];
+    var contato = Configuracao["Privacidade:Contato"];
+}
+
+<section class="painel painel-medio">
+    <h1>Aviso de privacidade</h1>
+
+    <h2>Quem cuida dos dados</h2>
+    <p>@(responsavel ?? "A empresa que atende você por este sistema") é responsável pelos dados guardados aqui.</p>
+
+    <h2>O que guardamos</h2>
+    <p>Nome, e-mail, telefone e endereço do cadastro, e o que for escrito nos chamados e comentários. A senha é guardada embaralhada, então ninguém consegue ler.</p>
+
+    <h2>Para que usamos</h2>
+    <p>Para atender os chamados, falar com você sobre eles e registrar o serviço feito. Não vendemos os dados nem usamos para propaganda.</p>
+
+    <h2>Quem tem acesso</h2>
+    <p>A equipe técnica e as pessoas da sua empresa que têm conta. As empresas que hospedam o sistema e enviam os e-mails processam os dados em nosso nome.</p>
+
+    <h2>Cookies</h2>
+    <p>Usamos só os cookies necessários para manter você conectado e proteger os formulários.</p>
+
+    <h2>Por quanto tempo</h2>
+    <p>Enquanto você for cliente, ou enquanto a lei exigir o registro do serviço.</p>
+
+    <h2>Seus direitos</h2>
+    <p>Você pode pedir para ver, corrigir ou apagar seus dados, como garante a Lei Geral de Proteção de Dados (LGPD).
+        @(contato is null ? "Fale com a equipe que atende você." : $"Escreva para {contato}.")</p>
+    <p class="mb-0">Não escreva senhas nem dados de saúde ou de cartão nos chamados.</p>
+</section>

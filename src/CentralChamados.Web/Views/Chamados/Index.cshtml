@@ -1,0 +1,139 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model PaginaDeChamados
+@{
+    ViewData["Title"] = "Chamados";
+    var filtro = (FiltroChamados)ViewData["Filtro"]!;
+    var ehTecnico = User.IsInRole(Perfis.Tecnico);
+    var temFiltro = filtro.Status is not null || filtro.SoEmAberto || filtro.TemFiltroAvancado || !string.IsNullOrWhiteSpace(filtro.Busca);
+    var primeiro = (Model.Pagina - 1) * ChamadoService.ItensPorPagina + 1;
+
+    // Monta um link que mantém os outros filtros e muda só o que foi pedido.
+    string Link(FiltroChamados f) => Url.Action("Index", new
+    {
+        Status = f.Status?.ToString(), f.Busca, Prioridade = f.Prioridade?.ToString(), f.ClienteId, f.TecnicoId,
+        De = f.De?.ToString("yyyy-MM-dd"), Ate = f.Ate?.ToString("yyyy-MM-dd"),
+        SoEmAberto = f.SoEmAberto ? "true" : null,
+        Ordem = f.Ordem == OrdemDaLista.Urgencia ? null : f.Ordem.ToString(),
+        Pagina = f.Pagina > 1 ? f.Pagina : (int?)null
+    })!;
+
+    // Com até 7 páginas, mostra todas. Acima disso, mostra a primeira, a última e as vizinhas da página atual.
+    var paginas = Enumerable.Range(1, Model.TotalPaginas)
+        .Where(p => Model.TotalPaginas <= 7 || p == 1 || p == Model.TotalPaginas || Math.Abs(p - Model.Pagina) <= 1).ToList();
+}
+
+<div class="cabecalho">
+    <div>
+        <h1>@(ehTecnico ? "Chamados" : "Chamados da empresa")</h1>
+        <p class="item-info mb-0">Escolha um status ou use os filtros para achar o que precisa</p>
+    </div>
+</div>
+
+<nav class="abas" aria-label="Filtrar por status">
+    <a href="@Link(filtro with { Status = null, SoEmAberto = false, Pagina = 1 })" aria-current="@(filtro.Status is null && !filtro.SoEmAberto ? "true" : null)">
+        Todos <b>@Model.TotalPorStatus.Values.Sum()</b>
+    </a>
+    @foreach (var opcao in new[] { StatusChamado.Aberto, StatusChamado.EmAndamento, StatusChamado.AguardandoCliente, StatusChamado.Reaberto, StatusChamado.Concluido, StatusChamado.Cancelado })
+    {
+        <a href="@Link(filtro with { Status = opcao, SoEmAberto = false, Pagina = 1 })" aria-current="@(filtro.Status == opcao ? "true" : null)">
+            @opcao.Nome() <b>@Model.TotalPorStatus.GetValueOrDefault(opcao)</b>
+        </a>
+    }
+</nav>
+
+<form class="filtros" asp-action="Index" method="get" role="search">
+    @if (filtro.Status is not null)
+    {
+        <input type="hidden" name="Status" value="@filtro.Status" />
+    }
+    @if (filtro.SoEmAberto)
+    {
+        <input type="hidden" name="SoEmAberto" value="true" />
+    }
+    <label class="filtro-busca">Buscar
+        <input class="form-control" type="search" name="Busca" value="@filtro.Busca" maxlength="120" placeholder="@(ehTecnico ? "Número, título ou cliente" : "Número ou título")" />
+    </label>
+    <label>Prioridade
+        <select class="form-select" name="Prioridade">
+            <option value="">Todas</option>
+            @foreach (var opcao in Enum.GetValues<Prioridade>().Reverse())
+            {
+                <option value="@opcao" selected="@(filtro.Prioridade == opcao)">@opcao.Nome()</option>
+            }
+        </select>
+    </label>
+    @if (ViewData["Clientes"] is SelectList clientes && ViewData["Tecnicos"] is SelectList tecnicos)
+    {
+        <label>Cliente
+            <select class="form-select" name="ClienteId">
+                <option value="">Todos</option>
+                @foreach (var opcao in clientes)
+                {
+                    <option value="@opcao.Value" selected="@(filtro.ClienteId?.ToString() == opcao.Value)">@opcao.Text</option>
+                }
+            </select>
+        </label>
+        <label>Técnico
+            <select class="form-select" name="TecnicoId">
+                <option value="">Todos</option>
+                <option value="eu" selected="@(filtro.TecnicoId == FiltroChamados.Eu)">Comigo</option>
+                <option value="ninguem" selected="@(filtro.TecnicoId == FiltroChamados.Ninguem)">Sem técnico</option>
+                @foreach (var opcao in tecnicos)
+                {
+                    <option value="@opcao.Value" selected="@(filtro.TecnicoId == opcao.Value)">@opcao.Text</option>
+                }
+            </select>
+        </label>
+    }
+    <label>Aberto de <input class="form-control" type="date" name="De" value="@filtro.De?.ToString("yyyy-MM-dd")" /></label>
+    <label>Até <input class="form-control" type="date" name="Ate" value="@filtro.Ate?.ToString("yyyy-MM-dd")" /></label>
+    <label>Ordem
+        <select class="form-select" name="Ordem">
+            @foreach (var opcao in Enum.GetValues<OrdemDaLista>())
+            {
+                <option value="@opcao" selected="@(filtro.Ordem == opcao)">@opcao.Nome()</option>
+            }
+        </select>
+    </label>
+    <div class="filtros-acoes">
+        <button class="btn btn-primary">Filtrar</button>
+        @if (temFiltro)
+        {
+            <a class="btn btn-link" asp-action="Index">Limpar</a>
+        }
+    </div>
+</form>
+
+@if (Model.Itens.Count == 0)
+{
+    <div class="vazio">@(temFiltro ? "Nenhum chamado encontrado com estes filtros." : "Nenhum chamado por aqui ainda.")</div>
+}
+else
+{
+    <partial name="_ListaDeChamados" model="Model.Itens" />
+
+    <nav class="paginas" aria-label="Páginas">
+        <span class="item-info">Mostrando @primeiro a @(primeiro + Model.Itens.Count - 1) de @Model.Total</span>
+        @if (Model.TotalPaginas > 1)
+        {
+            <ul>
+                @if (Model.Pagina > 1)
+                {
+                    <li><a href="@Link(filtro with { Pagina = Model.Pagina - 1 })" rel="prev">Anterior</a></li>
+                }
+                @for (var i = 0; i < paginas.Count; i++)
+                {
+                    if (i > 0 && paginas[i] - paginas[i - 1] > 1)
+                    {
+                        <li class="salto">…</li>
+                    }
+                    <li><a href="@Link(filtro with { Pagina = paginas[i] })" aria-label="Página @paginas[i]" aria-current="@(paginas[i] == Model.Pagina ? "page" : null)">@paginas[i]</a></li>
+                }
+                @if (Model.Pagina < Model.TotalPaginas)
+                {
+                    <li><a href="@Link(filtro with { Pagina = Model.Pagina + 1 })" rel="next">Próxima</a></li>
+                }
+            </ul>
+        }
+    </nav>
+}

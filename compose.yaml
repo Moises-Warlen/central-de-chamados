@@ -1,0 +1,32 @@
+# Sobe o SQL Server e o sistema. As senhas vêm do arquivo .env (veja .env.example).
+services:
+  banco:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SENHA_DO_BANCO:?crie o arquivo .env a partir do .env.example}
+    volumes:
+      - dados-do-banco:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build: .
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Padrao: Server=banco;Database=CentralChamados;User Id=sa;Password=${SENHA_DO_BANCO};TrustServerCertificate=True
+      TecnicoInicial__Nome: ${TECNICO_NOME:-Técnico}
+      TecnicoInicial__Email: ${TECNICO_EMAIL:?preencha o .env}
+      TecnicoInicial__Senha: ${TECNICO_SENHA:?preencha o .env}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  dados-do-banco:

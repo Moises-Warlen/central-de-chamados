@@ -1,0 +1,16 @@
+@model DefinirSenhaForm
+@{ ViewData["Title"] = "Criar senha"; }
+
+<section class="painel painel-estreito">
+    <h1>Criar senha</h1>
+    <form asp-action="DefinirSenha" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <input type="hidden" asp-for="Conta" />
+        <input type="hidden" asp-for="Token" />
+        <partial name="_NovaSenha" model="Model" />
+        <button class="btn btn-primary w-100">Salvar senha</button>
+    </form>
+    <p class="painel-rodape">Ao usar o sistema, seus dados são tratados como descrito no <a asp-controller="Privacidade" asp-action="Index">aviso de privacidade</a>.</p>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

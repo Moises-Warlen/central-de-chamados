@@ -1,0 +1,89 @@
+@model Painel
+@inject TimeProvider Relogio
+@{
+    ViewData["Title"] = "Painel";
+    var ehTecnico = User.IsInRole(Perfis.Tecnico);
+    var agora = Relogio.GetUtcNow().UtcDateTime;
+}
+
+<div class="cabecalho">
+    <div>
+        <h1>Painel</h1>
+        <p class="item-info mb-0">@(ehTecnico ? "O que está acontecendo no atendimento agora" : "Como estão os chamados da sua empresa")</p>
+    </div>
+</div>
+
+<nav class="cartoes" aria-label="Resumo dos chamados">
+    <a class="cor-ambar" asp-controller="Chamados" asp-action="Index" asp-route-TecnicoId="ninguem" asp-route-SoEmAberto="true">
+        <span class="cartao-icone"><partial name="_Icone" model='"fila"' /></span>
+        <b>@Model.NaFila</b><span>Na fila, sem técnico</span>
+    </a>
+    <a class="cor-azul" asp-controller="Chamados" asp-action="Index" asp-route-Status="EmAndamento">
+        <span class="cartao-icone"><partial name="_Icone" model='"andamento"' /></span>
+        <b>@Model.EmAndamento</b><span>Em andamento</span>
+    </a>
+    <a class="cor-roxo" asp-controller="Chamados" asp-action="Index" asp-route-Status="AguardandoCliente">
+        <span class="cartao-icone"><partial name="_Icone" model='"pausa"' /></span>
+        <b>@Model.AguardandoCliente</b><span>@(ehTecnico ? "Aguardando cliente" : "Aguardando você")</span>
+    </a>
+    <a class="cor-vermelho" asp-controller="Chamados" asp-action="Index" asp-route-Prioridade="Critica" asp-route-SoEmAberto="true">
+        <span class="cartao-icone"><partial name="_Icone" model='"alerta"' /></span>
+        <b>@Model.UrgentesEmAberto</b><span>Críticos em aberto</span>
+    </a>
+    <a class="cor-verde" asp-controller="Chamados" asp-action="Index" asp-route-Status="Concluido" asp-route-Ordem="Recentes">
+        <span class="cartao-icone"><partial name="_Icone" model='"certo"' /></span>
+        <b>@Model.ConcluidosEm30Dias</b><span>Concluídos em 30 dias</span>
+    </a>
+</nav>
+
+<div class="painel-colunas">
+    <section class="painel">
+        <h2>Abertos e concluídos nos últimos 14 dias</h2>
+        <partial name="_Grafico" model="Model.Dias" />
+    </section>
+
+    <section class="painel">
+        <h2>Últimas movimentações</h2>
+        @if (Model.Movimentacoes.Count == 0)
+        {
+            <p class="item-info">Nada aconteceu ainda.</p>
+        }
+        <ul class="movimentacoes">
+            @foreach (var item in Model.Movimentacoes)
+            {
+                <li>
+                    <span class="avatar" aria-hidden="true">@item.Autor.Iniciais()</span>
+                    <span><b>@item.Autor</b> @item.Acao</span>
+                    <a asp-controller="Chamados" asp-action="Detalhes" asp-route-id="@item.ChamadoId">@item.Titulo</a>
+                    <span class="item-info">@item.CriadoEm.HaQuantoTempo(agora)</span>
+                </li>
+            }
+        </ul>
+    </section>
+</div>
+
+@if (Model.Rankings is { } rankings)
+{
+    <section class="bloco">
+        <div class="cabecalho">
+            <h2>Rankings dos últimos 30 dias</h2>
+            <a asp-controller="Relatorios" asp-action="Index">Ver os relatórios</a>
+        </div>
+        <partial name="_Rankings" model="rankings" />
+    </section>
+}
+
+<section class="bloco">
+    <div class="cabecalho">
+        <h2>@(ehTecnico ? "Atender primeiro" : "Seus chamados em aberto")</h2>
+        <a asp-controller="Chamados" asp-action="Index">Ver todos os chamados</a>
+    </div>
+    @if (Model.Atencao.Count == 0)
+    {
+        <div class="vazio">Nenhum chamado em aberto.</div>
+    }
+    else
+    {
+        <partial name="_ListaDeChamados" model="Model.Atencao" />
+    }
+</section>

@@ -1,0 +1,23 @@
+@model IReadOnlyList<AvisoResumo>
+@inject TimeProvider Relogio
+@{ var agora = Relogio.GetUtcNow().UtcDateTime; }
+
+@if (Model.Count == 0)
+{
+    <p class="item-info">Nenhum aviso ainda.</p>
+}
+else
+{
+    <ul class="avisos">
+        @foreach (var aviso in Model)
+        {
+            <li class="@(aviso.Lido ? "" : "nao-lido")">
+                <a asp-controller="Chamados" asp-action="Detalhes" asp-route-id="@aviso.ChamadoId">
+                    <span class="avatar" aria-hidden="true">@aviso.Autor.Iniciais()</span>
+                    <span class="aviso-texto"><b>@aviso.Autor</b> @aviso.Acao<span>@aviso.Titulo</span></span>
+                    <span class="item-info">@aviso.CriadoEm.HaQuantoTempo(agora)@(aviso.Lido ? "" : " · novo")</span>
+                </a>
+            </li>
+        }
+    </ul>
+}

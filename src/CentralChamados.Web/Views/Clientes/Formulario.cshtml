@@ -1,0 +1,37 @@
+@model ClienteForm
+@{ ViewData["Title"] = ViewContext.RouteData.Values["id"] is null ? "Cadastrar cliente" : "Editar cliente"; }
+
+<section class="painel painel-medio">
+    <h1>@ViewData["Title"]</h1>
+    <form method="post">
+        <div class="campo">
+            <label asp-for="Nome"></label>
+            <input asp-for="Nome" class="form-control" />
+            <span asp-validation-for="Nome" class="text-danger"></span>
+        </div>
+        <div class="campo">
+            <label asp-for="Email"></label>
+            <input asp-for="Email" class="form-control" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+        <div class="campo">
+            <label asp-for="Telefone"></label>
+            <input asp-for="Telefone" type="tel" class="form-control" />
+            <span asp-validation-for="Telefone" class="text-danger"></span>
+        </div>
+        <div class="campo">
+            <label asp-for="Endereco"></label>
+            <input asp-for="Endereco" class="form-control" />
+            <span asp-validation-for="Endereco" class="text-danger"></span>
+        </div>
+        <div class="campo">
+            <label asp-for="Observacoes"></label>
+            <textarea asp-for="Observacoes" class="form-control" rows="4"></textarea>
+            <span asp-validation-for="Observacoes" class="text-danger"></span>
+        </div>
+        <button class="btn btn-primary">Salvar</button>
+        <a class="btn btn-link" asp-action="Index">Voltar</a>
+    </form>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

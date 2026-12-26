@@ -1,0 +1,12 @@
+@model NovaSenhaForm
+
+<div class="campo">
+    <label asp-for="Senha"></label>
+    <input asp-for="Senha" class="form-control" autocomplete="new-password" />
+    <span asp-validation-for="Senha" class="text-danger"></span>
+</div>
+<div class="campo">
+    <label asp-for="ConfirmacaoSenha"></label>
+    <input asp-for="ConfirmacaoSenha" class="form-control" autocomplete="new-password" />
+    <span asp-validation-for="ConfirmacaoSenha" class="text-danger"></span>
+</div>

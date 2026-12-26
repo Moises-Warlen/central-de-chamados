@@ -1,0 +1,110 @@
+@inject CentralChamados.Web.Dados.Demonstracao Demonstracao
+@inject IConfiguration Configuracao
+@{
+    var logado = User.Identity?.IsAuthenticated == true && ViewData["TelaDeAcesso"] is null;
+    var ehTecnico = User.IsInRole(Perfis.Tecnico);
+    var controller = (string?)ViewContext.RouteData.Values["controller"];
+    var mostrarApi = Configuracao.GetValue<bool>("Api:MostrarSwagger");
+    string? Atual(string nome) => controller == nome ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a1a3f" />
+    <title>@ViewData["Title"] | Central de Chamados</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(logado ? "com-menu" : ViewData["TelaDeAcesso"] is null ? "sem-menu" : "tela-de-acesso")">
+    @if (logado)
+    {
+        <aside class="lateral">
+            <a class="marca" href="/"><partial name="_Icone" model='"marca"' /> <span>Central de Chamados</span></a>
+            <nav class="menu" aria-label="Principal">
+                <span class="menu-grupo">Atendimento</span>
+                <a asp-controller="Painel" asp-action="Index" aria-current="@Atual("Painel")"><partial name="_Icone" model='"painel"' /> Painel</a>
+                <a asp-controller="Chamados" asp-action="Index" aria-current="@Atual("Chamados")"><partial name="_Icone" model='"chamados"' /> Chamados</a>
+                @if (ehTecnico)
+                {
+                    <span class="menu-grupo">Gestão</span>
+                    <a asp-controller="Clientes" asp-action="Index" aria-current="@Atual("Clientes")"><partial name="_Icone" model='"clientes"' /> Clientes</a>
+                    <a asp-controller="Relatorios" asp-action="Index" aria-current="@Atual("Relatorios")"><partial name="_Icone" model='"relatorios"' /> Relatórios</a>
+                    <a asp-controller="Equipe" asp-action="Index" aria-current="@Atual("Equipe")"><partial name="_Icone" model='"equipe"' /> Equipe</a>
+                }
+                else
+                {
+                    <a asp-controller="Relatorios" asp-action="Index" aria-current="@Atual("Relatorios")"><partial name="_Icone" model='"relatorios"' /> Relatórios</a>
+                }
+                <span class="menu-grupo">Ajuda</span>
+                @if (mostrarApi)
+                {
+                    <a class="so-no-computador" href="/swagger" target="_blank" rel="noopener"><partial name="_Icone" model='"codigo"' /> Documentação da API</a>
+                }
+                <a class="so-no-computador" asp-controller="Privacidade" asp-action="Index" aria-current="@Atual("Privacidade")"><partial name="_Icone" model='"privacidade"' /> Privacidade</a>
+            </nav>
+        </aside>
+    }
+
+    <div class="pagina">
+        @if (Demonstracao.Ativa)
+        {
+            <div class="aviso-demo">Demonstração com dados fictícios. Não escreva dados pessoais. Tudo volta ao início de hora em hora.</div>
+        }
+        @if (logado)
+        {
+            <header class="topo">
+                <a class="marca" href="/"><partial name="_Icone" model='"marca"' /> <span>Central de Chamados</span></a>
+                <form class="topo-busca" asp-controller="Chamados" asp-action="Index" method="get" role="search">
+                    <partial name="_Icone" model='"busca"' />
+                    <input type="search" name="Busca" maxlength="120" placeholder="Buscar chamado" aria-label="Buscar chamado" />
+                </form>
+                <a class="btn btn-primary" asp-controller="Chamados" asp-action="Novo"><partial name="_Icone" model='"mais"' /> Abrir chamado</a>
+                @await Component.InvokeAsync("Sino")
+                <div class="conta">
+                    <span class="avatar" aria-hidden="true">@User.Identity!.Name!.Iniciais()</span>
+                    <span class="conta-texto"><b>@(ehTecnico ? "Técnico" : "Cliente")</b><span title="@User.Identity.Name">@User.Identity.Name</span></span>
+                    @if (Demonstracao.Ativa)
+                    {
+                        <form asp-controller="Conta" asp-action="EntrarNaDemonstracao" method="post">
+                            <button class="btn btn-sm btn-outline-secondary" name="tecnico" value="@(ehTecnico ? "false" : "true")" title="Trocar de perfil"><partial name="_Icone" model='"trocar"' /> <span>Ver como @(ehTecnico ? "cliente" : "técnico")</span></button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Conta" asp-action="TrocarSenha">Trocar senha</a>
+                    }
+                    <form asp-controller="Conta" asp-action="Sair" method="post">
+                        <button class="btn btn-sm btn-outline-secondary">Sair</button>
+                    </form>
+                </div>
+            </header>
+        }
+
+        <main class="conteudo">
+            @if (TempData["Sucesso"] is string sucesso)
+            {
+                <div class="alert alert-success" role="status">@sucesso</div>
+            }
+            @if (TempData["Erro"] is string erro)
+            {
+                <div class="alert alert-danger" role="alert">@erro</div>
+            }
+            @RenderBody()
+        </main>
+
+        <footer class="rodape nao-imprimir">
+            <a asp-controller="Privacidade" asp-action="Index">Privacidade</a>
+            @if (mostrarApi)
+            {
+                <a href="/swagger" target="_blank" rel="noopener">Documentação da API</a>
+            }
+        </footer>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

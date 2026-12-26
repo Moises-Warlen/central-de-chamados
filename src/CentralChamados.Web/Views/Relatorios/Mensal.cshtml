@@ -1,0 +1,151 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model Mensal?
+@inject IConfiguration Configuracao
+@inject CentralChamados.Web.Email.IEnviadorDeEmail Email
+@{
+    ViewData["Title"] = "Relatório mensal";
+    var ehTecnico = User.IsInRole(Perfis.Tecnico);
+    var portugues = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+}
+
+<div class="cabecalho nao-imprimir">
+    <div>
+        <h1>Relatório mensal</h1>
+        <p class="item-info mb-0">@(ehTecnico ? "Escolha o cliente e o mês, revise e mande para ele" : "O que foi feito para a sua empresa em cada mês")</p>
+    </div>
+    @if (Model is not null)
+    {
+        <button type="button" id="imprimir" class="btn btn-primary"><partial name="_Icone" model='"imprimir"' /> Imprimir ou salvar em PDF</button>
+    }
+</div>
+
+<partial name="_Abas" model='"mensal"' />
+
+<form class="filtros nao-imprimir" asp-action="Mensal" method="get">
+    @if (ViewData["Clientes"] is SelectList clientes)
+    {
+        <label>Cliente
+            <select class="form-select" name="clienteId" asp-items="clientes" required><option value="">Escolha</option></select>
+        </label>
+    }
+    <label>Mês <input class="form-control" type="month" name="mes" value="@ViewData["Mes"]" required /></label>
+    <div class="filtros-acoes"><button class="btn btn-outline-secondary">Ver relatório</button></div>
+</form>
+
+@if (Model is null)
+{
+    <div class="vazio">Escolha um cliente para montar o relatório.</div>
+}
+else
+{
+    var numeros = Model.Numeros;
+    var resolvidos = Model.Atendimentos.Where(a => a.Resolvido).ToList();
+    var pendentes = Model.Atendimentos.Where(a => !a.Resolvido).ToList();
+
+    @if (ehTecnico)
+    {
+        <form class="painel nao-imprimir" method="post">
+            <input type="hidden" name="ClienteId" value="@Model.ClienteId" />
+            <input type="hidden" name="Mes" value="@Model.Mes.ToString("yyyy-MM-dd")" />
+            <div class="campo">
+                <label for="Recomendacoes">Recomendações para o cliente (opcional)</label>
+                <textarea id="Recomendacoes" name="Recomendacoes" class="form-control" rows="4" maxlength="3000"
+                          placeholder="Exemplo: trocar o nobreak do caixa nos próximos meses">@Model.Recomendacoes</textarea>
+            </div>
+            <p class="item-info">
+                @if (Model.LiberadoEm is { } liberado)
+                {
+                    @:Liberado para o cliente em @liberado.NoHorarioLocal(). Se mudar o texto, ele volta para rascunho.
+                }
+                else
+                {
+                    @:Rascunho. Confira o relatório abaixo antes de liberar.
+                }
+                @if (!Email.Configurado)
+                {
+                    @:O envio por e-mail está desligado aqui. Use "Imprimir ou salvar em PDF" para mandar o arquivo.
+                }
+                else if (Model.EmailDoCliente is null)
+                {
+                    @:Este cliente não tem e-mail no cadastro.
+                }
+            </p>
+            <button class="btn btn-outline-secondary" asp-action="SalvarMensal">Salvar rascunho</button>
+            @if (Email.Configurado && Model.EmailDoCliente is not null)
+            {
+                <button class="btn btn-primary" asp-action="LiberarMensal">Enviar para @Model.EmailDoCliente</button>
+            }
+            else
+            {
+                <button class="btn btn-primary" asp-action="LiberarMensal">Liberar para o cliente</button>
+            }
+        </form>
+    }
+
+    <article class="painel folha">
+        <header class="folha-topo">
+            <div>
+                <b>@Configuracao["Empresa:Nome"]</b>
+                <span>Relatório de atendimento de TI</span>
+            </div>
+            <div>
+                <b>@Model.Cliente</b>
+                <span>@Model.Mes.ToString("MMMM 'de' yyyy", portugues)</span>
+            </div>
+        </header>
+
+        <dl class="folha-numeros">
+            <div><dt>Chamados abertos</dt><dd>@numeros.Abertos</dd></div>
+            <div><dt>Chamados resolvidos</dt><dd>@numeros.Concluidos</dd></div>
+            <div><dt>Tempo trabalhado</dt><dd>@numeros.MinutosTrabalhados.EmHoras()</dd></div>
+            <div><dt>Média até resolver</dt><dd>@(numeros.HorasAteConcluir is { } horas ? ((int)Math.Round(horas * 60)).EmHoras() : "Sem dados")</dd></div>
+        </dl>
+
+        <h2>O que foi resolvido</h2>
+        @if (resolvidos.Count == 0)
+        {
+            <p>Nenhum chamado foi concluído neste mês.</p>
+        }
+        else
+        {
+            <table class="table folha-tabela">
+                <thead><tr><th>Chamado</th><th>Problema</th><th>Solução aplicada</th><th class="text-end">Tempo</th></tr></thead>
+                <tbody>
+                    @foreach (var item in resolvidos)
+                    {
+                        <tr>
+                            <td class="text-nowrap">#@item.Id<span class="item-info">@item.EncerradoEm!.Value.NoHorarioLocal()[..5]</span></td>
+                            <td><b>@item.Titulo</b><span class="item-info texto-livre">@item.Problema</span></td>
+                            <td class="texto-livre">@item.Solucao</td>
+                            <td class="text-end text-nowrap">@item.Minutos.EmHoras()</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot><tr><th colspan="3">Total do mês</th><th class="text-end">@numeros.MinutosTrabalhados.EmHoras()</th></tr></tfoot>
+            </table>
+        }
+
+        @if (pendentes.Count > 0)
+        {
+            <h2>Abertos no mês e ainda não resolvidos</h2>
+            <ul>
+                @foreach (var item in pendentes)
+                {
+                    <li>#@item.Id · @item.Titulo (@item.Status.Nome().ToLower(portugues))</li>
+                }
+            </ul>
+        }
+
+        @if (numeros.Rankings.Problemas.Count > 0)
+        {
+            <h2>Problemas mais comuns</h2>
+            <p>@string.Join(", ", numeros.Rankings.Problemas.Take(5).Select(p => $"{p.Nome} ({p.Total})")).</p>
+        }
+
+        @if (Model.Recomendacoes.Length > 0)
+        {
+            <h2>Recomendações</h2>
+            <p class="texto-livre">@Model.Recomendacoes</p>
+        }
+    </article>
+}

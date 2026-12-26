@@ -1,0 +1,16 @@
+@model Sino
+
+<details class="sino" data-ultimo="@(Model.Avisos.FirstOrDefault()?.Id ?? 0)" data-nao-lidos="@Model.NaoLidos">
+    <summary aria-label="@(Model.NaoLidos == 0 ? "Avisos" : $"Avisos: {Model.NaoLidos} não lidos")" title="Avisos">
+        <partial name="_Icone" model='"sino"' />
+        @if (Model.NaoLidos > 0)
+        {
+            <b>@(Model.NaoLidos > 99 ? "99+" : Model.NaoLidos)</b>
+        }
+    </summary>
+    <div class="sino-lista">
+        <h2>Avisos</h2>
+        <partial name="_ListaDeAvisos" model="Model.Avisos" />
+        <a class="sino-todos" asp-controller="Avisos" asp-action="Index">Ver todos os avisos</a>
+    </div>
+</details>

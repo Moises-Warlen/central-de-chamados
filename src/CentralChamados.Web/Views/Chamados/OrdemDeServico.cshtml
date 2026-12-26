@@ -1,0 +1,28 @@
+@model ChamadoDetalhe
+@{ ViewData["Title"] = $"Ordem de serviço {Model.Id}"; }
+
+<p class="voltar nao-imprimir">
+    <a asp-action="Detalhes" asp-route-id="@Model.Id"><partial name="_Icone" model='"voltar"' /> Voltar para o chamado</a>
+</p>
+
+<section class="painel ordem">
+    <div class="cabecalho">
+        <h1>Ordem de serviço nº @Model.Id</h1>
+        <button type="button" id="imprimir" class="btn btn-primary nao-imprimir">Imprimir</button>
+    </div>
+    <dl class="dados">
+        <dt>Cliente</dt><dd>@Model.Cliente</dd>
+        <dt>Técnico responsável</dt><dd>@Model.Tecnico</dd>
+        <dt>Aberto em</dt><dd>@Model.AbertoEm.NoHorarioLocal()</dd>
+        <dt>Concluído em</dt><dd>@Model.EncerradoEm!.Value.NoHorarioLocal()</dd>
+        <dt>Tempo trabalhado</dt><dd>@Model.MinutosTrabalhados min</dd>
+    </dl>
+    <h2>@Model.Titulo</h2>
+    <p class="texto-livre">@Model.Descricao</p>
+    <h2>Solução aplicada</h2>
+    <p class="texto-livre">@Model.Solucao</p>
+    <div class="assinaturas">
+        <span>Assinatura do cliente</span>
+        <span>Assinatura do técnico</span>
+    </div>
+</section>

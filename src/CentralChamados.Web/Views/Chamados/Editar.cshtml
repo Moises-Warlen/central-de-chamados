@@ -1,0 +1,13 @@
+@model EditarChamadoForm
+@{ ViewData["Title"] = "Editar chamado"; }
+
+<section class="painel painel-medio">
+    <h1>Editar chamado</h1>
+    <form asp-action="Editar" method="post">
+        <partial name="_Campos" model="Model" />
+        <button class="btn btn-primary">Salvar</button>
+        <a class="btn btn-link" asp-action="Detalhes" asp-route-id="@ViewContext.RouteData.Values["id"]">Voltar</a>
+    </form>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,24 @@
+@model (string Titulo, IReadOnlyList<Posicao> Posicoes)
+@{ var maior = Math.Max(1, Model.Posicoes.Select(p => p.Total).DefaultIfEmpty().Max()); }
+
+<section class="painel">
+    <h2>@Model.Titulo</h2>
+    @if (Model.Posicoes.Count == 0)
+    {
+        <p class="item-info mb-0">Nada neste período.</p>
+    }
+    <ol class="ranking">
+        @foreach (var posicao in Model.Posicoes)
+        {
+            <li>
+                <span class="ranking-nome">@posicao.Nome</span>
+                <b>@posicao.Total</b>
+                <span class="barra" style="width: @(posicao.Total * 100 / maior)%"></span>
+                @if (posicao.Detalhe is not null)
+                {
+                    <span class="item-info">@posicao.Detalhe</span>
+                }
+            </li>
+        }
+    </ol>
+</section>

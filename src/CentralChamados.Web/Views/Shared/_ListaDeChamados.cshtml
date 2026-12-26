@@ -1,0 +1,44 @@
+@model IReadOnlyList<ChamadoResumo>
+@inject TimeProvider Relogio
+@{ var agora = Relogio.GetUtcNow().UtcDateTime; }
+
+<table class="tabela">
+    <thead>
+        <tr><th>Nº</th><th>Chamado</th><th>Status</th><th>Prioridade</th><th>Técnico</th><th>Aberto</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td class="col-numero">#@item.Id</td>
+                <td class="col-titulo">
+                    <a asp-controller="Chamados" asp-action="Detalhes" asp-route-id="@item.Id">@item.Titulo</a>
+                    <span class="item-info">
+                        @item.Cliente
+                        @if (item.Comentarios > 0)
+                        {
+                            <span class="contador" title="Comentários"><partial name="_Icone" model='"conversa"' />@item.Comentarios</span>
+                        }
+                        @if (item.Anexos > 0)
+                        {
+                            <span class="contador" title="Arquivos"><partial name="_Icone" model='"clipe"' />@item.Anexos</span>
+                        }
+                    </span>
+                </td>
+                <td><partial name="_Status" model="item.Status" /></td>
+                <td><partial name="_Prioridade" model="item.Prioridade" /></td>
+                <td class="col-tecnico">
+                    @if (item.Tecnico is null)
+                    {
+                        <span class="item-info">Sem técnico</span>
+                    }
+                    else
+                    {
+                        <span class="avatar" aria-hidden="true">@item.Tecnico.Iniciais()</span> @item.Tecnico
+                    }
+                </td>
+                <td class="col-data" title="@item.AbertoEm.NoHorarioLocal()">@item.AbertoEm.HaQuantoTempo(agora)</td>
+            </tr>
+        }
+    </tbody>
+</table>

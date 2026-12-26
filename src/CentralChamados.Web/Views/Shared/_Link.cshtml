@@ -1,0 +1,9 @@
+@* Mostra o link de acesso uma única vez, quando não há servidor de e-mail. *@
+@if (TempData["Link"] is string link)
+{
+    <section class="painel link-de-acesso">
+        <h2>Link para criar a senha</h2>
+        <p>O envio de e-mail não está configurado. Entregue este link só para a pessoa. Ele vale por 24 horas e não aparece de novo.</p>
+        <input class="form-control" readonly value="@link" aria-label="Link para criar a senha" />
+    </section>
+}

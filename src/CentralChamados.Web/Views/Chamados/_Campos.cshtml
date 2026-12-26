@@ -1,0 +1,22 @@
+@model EditarChamadoForm
+
+<div class="campo">
+    <label asp-for="Titulo"></label>
+    <input asp-for="Titulo" class="form-control" placeholder="Exemplo: impressora não liga" />
+    <span asp-validation-for="Titulo" class="text-danger"></span>
+</div>
+<div class="campo">
+    <label asp-for="Descricao"></label>
+    <textarea asp-for="Descricao" class="form-control" rows="6"></textarea>
+    <span asp-validation-for="Descricao" class="text-danger"></span>
+</div>
+<div class="campo">
+    <label asp-for="Tipo"></label>
+    <select asp-for="Tipo" asp-items="Html.GetEnumSelectList<TipoDeProblema>()" class="form-select"></select>
+    <span asp-validation-for="Tipo" class="text-danger"></span>
+</div>
+<div class="campo">
+    <label asp-for="Prioridade"></label>
+    <select asp-for="Prioridade" asp-items="Html.GetEnumSelectList<Prioridade>()" class="form-select"></select>
+    <span asp-validation-for="Prioridade" class="text-danger"></span>
+</div>

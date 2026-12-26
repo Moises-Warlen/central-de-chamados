@@ -1,0 +1,62 @@
+@model IReadOnlyList<DiaDoPainel>
+@{
+    // Gráfico de colunas em SVG. Cada dia tem duas colunas, e a escala vai de zero até um número par.
+    const int largura = 640, altura = 330, esquerda = 26, topo = 10, base_ = 302;
+    var maximo = Math.Max(2, Model.Max(d => Math.Max(d.Abertos, d.Concluidos)));
+    maximo += maximo % 2;
+    var passo = (largura - esquerda) / (double)Model.Count;
+    double Altura(int valor) => (base_ - topo) * valor / (double)maximo;
+    string N(double n) => n.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    string Coluna(double x, int valor)
+    {
+        // Canto arredondado só em cima, porque a base encosta no eixo.
+        const double l = 12;
+        var a = Altura(valor);
+        var r = Math.Min(4, a);
+        return $"M{N(x)} {base_}V{N(base_ - a + r)}q0 {N(-r)} {N(r)} {N(-r)}h{N(l - 2 * r)}q{N(r)} 0 {N(r)} {N(r)}V{base_}z";
+    }
+}
+<p class="legenda"><span class="legenda-abertos">Abertos</span><span class="legenda-concluidos">Concluídos</span></p>
+<div class="grafico">
+    <svg viewBox="0 0 @(largura + 12) @altura" role="img" aria-label="Chamados abertos e concluídos por dia. Os números estão na tabela abaixo.">
+        @foreach (var valor in new[] { 0, maximo / 2, maximo })
+        {
+            <line x1="@esquerda" x2="@largura" y1="@N(base_ - Altura(valor))" y2="@N(base_ - Altura(valor))" class="grade" />
+            @:<text x="@(esquerda - 8)" y="@N(base_ - Altura(valor) + 4)" class="eixo" text-anchor="end">@valor</text>
+        }
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var dia = Model[i];
+            var inicio = esquerda + i * passo;
+            var meio = inicio + passo / 2;
+            <g class="dia" tabindex="0" data-dica="@($"{dia.Dia:dd/MM}: abertos {dia.Abertos}, concluídos {dia.Concluidos}")">
+                <rect x="@N(inicio)" y="@topo" width="@N(passo)" height="@(base_ - topo)" class="alvo" />
+                @if (dia.Abertos > 0)
+                {
+                    <path d="@Coluna(meio - 14, dia.Abertos)" class="abertos" />
+                }
+                @if (dia.Concluidos > 0)
+                {
+                    <path d="@Coluna(meio + 1, dia.Concluidos)" class="concluidos" />
+                }
+            </g>
+            @if (i % 2 == 1)
+            {
+                @:<text x="@N(meio)" y="@(base_ + 20)" class="eixo" text-anchor="middle">@dia.Dia.ToString("dd/MM")</text>
+            }
+        }
+    </svg>
+    <div class="dica" role="status" hidden></div>
+</div>
+<details class="tabela-do-grafico">
+    <summary>Ver os números</summary>
+    <table class="table table-sm">
+        <thead><tr><th>Dia</th><th class="text-end">Abertos</th><th class="text-end">Concluídos</th></tr></thead>
+        <tbody>
+            @foreach (var dia in Model)
+            {
+                <tr><td>@dia.Dia.ToString("dd/MM")</td><td class="text-end">@dia.Abertos</td><td class="text-end">@dia.Concluidos</td></tr>
+            }
+        </tbody>
+    </table>
+</details>

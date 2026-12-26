@@ -1,0 +1,29 @@
+@model int
+@inject CentralChamados.Web.Dados.Demonstracao Demonstracao
+@{
+    var (titulo, texto) = Model switch
+    {
+        403 when Demonstracao.Ativa => ("Esta página é só para técnicos", "Você está usando a conta de cliente. As abas do mesmo navegador dividem o mesmo login."),
+        403 => ("Você não tem acesso a esta página", "Ela é só para a equipe técnica ou para outro perfil."),
+        404 when Demonstracao.Ativa => ("Não encontramos esta página", "Os dados da demonstração voltam ao início de hora em hora, e os números dos chamados mudam. Abra o chamado de novo pela lista."),
+        404 => ("Não encontramos esta página", "O endereço pode estar errado, ou o chamado não pertence à sua conta."),
+        _ => ("Algo deu errado", "Tente de novo em alguns instantes.")
+    };
+    ViewData["Title"] = titulo;
+}
+
+<section class="painel painel-estreito">
+    <h1>@titulo</h1>
+    <p>@texto</p>
+    @if (Model == 403 && Demonstracao.Ativa)
+    {
+        <form asp-controller="Conta" asp-action="EntrarNaDemonstracao" method="post">
+            <button class="btn btn-primary" name="tecnico" value="true">Entrar como técnico</button>
+            <a class="btn btn-link" href="/">Continuar como cliente</a>
+        </form>
+    }
+    else
+    {
+        <a class="btn btn-primary" href="/">Ir para o painel</a>
+    }
+</section>

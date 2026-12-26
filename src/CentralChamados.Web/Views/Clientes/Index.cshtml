@@ -1,0 +1,62 @@
+@model Pagina<ClienteResumo>
+@{
+    ViewData["Title"] = "Clientes";
+    var busca = (string?)ViewData["Busca"];
+}
+
+<div class="cabecalho">
+    <div>
+        <h1>Clientes</h1>
+        <p class="item-info mb-0">Empresas atendidas e quem pode abrir chamados</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Novo">Cadastrar cliente</a>
+</div>
+
+<form class="busca" asp-action="Index" method="get" role="search">
+    <input class="form-control" type="search" name="busca" value="@busca" maxlength="120"
+           placeholder="Buscar por nome ou e-mail" aria-label="Buscar por nome ou e-mail" />
+    <button class="btn btn-outline-secondary">Buscar</button>
+</form>
+
+@if (Model.Itens.Count == 0)
+{
+    <div class="vazio">@(string.IsNullOrWhiteSpace(busca) ? "Nenhum cliente cadastrado ainda." : "Nenhum cliente encontrado.")</div>
+}
+else
+{
+    <table class="tabela tabela-clientes">
+        <thead><tr><th>Cliente</th><th>Telefone</th><th>Em aberto</th><th>Situação</th></tr></thead>
+        <tbody>
+            @foreach (var item in Model.Itens)
+            {
+                <tr>
+                    <td class="col-titulo com-avatar">
+                        <span class="avatar avatar-empresa" aria-hidden="true">@item.Nome[..1]</span>
+                        <a asp-action="Detalhes" asp-route-id="@item.Id">@item.Nome</a>
+                        <span class="item-info">@(item.Email ?? "Sem e-mail")</span>
+                    </td>
+                    <td>@(item.Telefone ?? "Sem telefone")</td>
+                    <td><a asp-controller="Chamados" asp-action="Index" asp-route-ClienteId="@item.Id" asp-route-SoEmAberto="true">@item.ChamadosEmAberto @(item.ChamadosEmAberto == 1 ? "chamado" : "chamados")</a></td>
+                    <td><span class="status @(item.Ativo ? "status-concluido" : "status-cancelado")">@(item.Ativo ? "Ativo" : "Inativo")</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Model.TotalPaginas > 1)
+    {
+        <nav class="paginas" aria-label="Páginas">
+            <span class="item-info">Página @Model.Numero de @Model.TotalPaginas</span>
+            <ul>
+                @if (Model.Numero > 1)
+                {
+                    <li><a asp-action="Index" asp-route-busca="@busca" asp-route-pagina="@(Model.Numero - 1)">Anterior</a></li>
+                }
+                @if (Model.Numero < Model.TotalPaginas)
+                {
+                    <li><a asp-action="Index" asp-route-busca="@busca" asp-route-pagina="@(Model.Numero + 1)">Próxima</a></li>
+                }
+            </ul>
+        </nav>
+    }
+}

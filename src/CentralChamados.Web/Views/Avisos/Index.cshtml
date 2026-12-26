@@ -1,0 +1,19 @@
+@model List<AvisoResumo>
+@{ ViewData["Title"] = "Avisos"; }
+
+<div class="cabecalho">
+    <div>
+        <h1>Avisos</h1>
+        <p class="item-info mb-0">Os @AvisoService.Maximo mais recentes. Abrir o chamado marca o aviso como lido</p>
+    </div>
+    @if (Model.Any(a => !a.Lido))
+    {
+        <form asp-action="MarcarComoLidos" method="post">
+            <button class="btn btn-outline-secondary">Marcar todos como lidos</button>
+        </form>
+    }
+</div>
+
+<section class="painel">
+    <partial name="_ListaDeAvisos" model="Model" />
+</section>
