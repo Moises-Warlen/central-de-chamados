@@ -15,7 +15,7 @@
         <dt>Técnico responsável</dt><dd>@Model.Tecnico</dd>
         <dt>Aberto em</dt><dd>@Model.AbertoEm.NoHorarioLocal()</dd>
         <dt>Concluído em</dt><dd>@Model.EncerradoEm!.Value.NoHorarioLocal()</dd>
-        <dt>Tempo trabalhado</dt><dd>@Model.MinutosTrabalhados min</dd>
+        <dt>Tempo trabalhado</dt><dd>@((Model.MinutosTrabalhados ?? 0).EmHoras())</dd>
     </dl>
     <h2>@Model.Titulo</h2>
     <p class="texto-livre">@Model.Descricao</p>

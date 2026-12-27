@@ -104,7 +104,7 @@ O roteiro para clientes reais está em [docs/producao.md](docs/producao.md): cus
 dotnet test
 ```
 
-Os 97 testes cobrem as regras do chamado, histórico, arquivos, filtros, clientes e convites, senhas, avisos, relatórios, permissões, a API e o modo de demonstração. Eles usam SQLite em memória, então rodam sem SQL Server.
+Os 100 testes cobrem as regras do chamado, histórico, arquivos, filtros, clientes e convites, senhas, avisos, relatórios, permissões, a API e o modo de demonstração. Eles usam SQLite em memória, então rodam sem SQL Server.
 
 ## Como o código está organizado
 
