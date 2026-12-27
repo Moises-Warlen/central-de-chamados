@@ -149,7 +149,7 @@
                 }
                 @if (Model.MinutosTrabalhados is { } minutos)
                 {
-                    <dt>Tempo trabalhado</dt><dd>@minutos min</dd>
+                    <dt>Tempo trabalhado</dt><dd>@minutos.EmHoras()</dd>
                 }
             </dl>
 

@@ -115,7 +115,7 @@ public class TelasTestes(AplicacaoDeTeste aplicacao) : IClassFixture<AplicacaoDe
 
         var ordem = await cliente.GetStringAsync($"/Chamados/OrdemDeServico/{id}");
         Assert.Contains("Fonte nova instalada", ordem);
-        Assert.Contains("40 min", ordem);
+        Assert.Contains("0h40", ordem);
     }
 
     [Fact]
